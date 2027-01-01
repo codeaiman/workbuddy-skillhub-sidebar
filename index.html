@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHub 检索台</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --text: #18181b;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-soft: #f0f1f3;
+    --accent: #111827;
+    --code-bg: #f3f4f6;
+    --ok: #047857;
+    --err: #b91c1c;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --panel: #171a20;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --line: #2a2f38;
+      --line-soft: #1f242c;
+      --accent: #f3f4f6;
+      --code-bg: #1f242c;
+      --ok: #34d399;
+      --err: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  h1 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 8px; letter-spacing: 0; }
+  header a { color: var(--muted); text-decoration: none; font-size: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 1px; }
+  header a:hover { color: var(--text); border-color: var(--muted); }
+
+  .searchbox {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 6px 6px 6px 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .searchbox:focus-within { border-color: var(--muted); }
+  .searchbox svg { flex: none; opacity: .55; }
+  #q { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 15px; padding: 10px 4px; min-width: 0; }
+  #q::placeholder { color: var(--muted); }
+  #clear { display: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; padding: 8px 10px; }
+  #clear:hover { color: var(--text); }
+  #go {
+    border: 0; border-radius: 9px; background: var(--accent); color: var(--bg);
+    padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; flex: none;
+  }
+  #go:active { transform: translateY(1px); }
+
+  .tabs { display: flex; gap: 6px; margin: 16px 0 6px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    padding: 5px 14px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  .meta { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 8px; color: var(--muted); font-size: 12px; min-height: 18px; }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; transition: border-color .15s ease;
+  }
+  .card:hover { border-color: var(--muted); }
+  .card-top { display: flex; align-items: flex-start; gap: 12px; }
+  .rank { flex: none; width: 24px; text-align: center; color: var(--muted); font-size: 12px; padding-top: 5px; font-variant-numeric: tabular-nums; }
+  .avatar {
+    flex: none; width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center;
+    background: var(--code-bg); color: var(--text); font-weight: 700; font-size: 16px; border: 1px solid var(--line-soft);
+  }
+  .head { flex: 1; min-width: 0; }
+  .name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .name { font-size: 15px; font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+  .badge { font-size: 11px; color: var(--muted); background: var(--code-bg); border-radius: 6px; padding: 1px 7px; }
+  .ns { color: var(--muted); font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
+  .stats { flex: none; text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; line-height: 1.5; }
+  .stats b { color: var(--text); font-weight: 600; }
+  .summary { margin: 10px 0 0 74px; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cmd-row { margin: 12px 0 0 74px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cmd {
+    flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 12px; background: var(--code-bg); color: var(--text); padding: 7px 10px; border-radius: 8px;
+    overflow-x: auto; white-space: nowrap;
+  }
+  .copy {
+    flex: none; border: 1px solid var(--line); background: transparent; color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  .copy:hover { border-color: var(--muted); }
+  .copy.done { color: var(--ok); border-color: var(--ok); }
+
+  .state { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 13px; }
+  .state.err { color: var(--err); }
+  .state button { margin-top: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; padding: 6px 16px; cursor: pointer; }
+
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; line-height: 2; }
+  footer code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SkillHub 检索台 <small>skillhub.cn · 本地代理版</small></h1>
+    <a href="https://skillhub.cn/skills" target="_blank" rel="noopener">打开 skillhub.cn ↗</a>
+  </header>
+
+  <div class="searchbox">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索技能，例如：pdf、ppt、数据分析、web 抓取…（按 / 聚焦）">
+    <button id="clear" type="button" title="清空">✕</button>
+    <button id="go" type="button">检索</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-kind="hot">热门</button>
+    <button class="tab" data-kind="trending">飙升</button>
+    <button class="tab" data-kind="newest">新上架</button>
+    <button class="tab" data-kind="featured">精选</button>
+  </div>
+
+  <div class="meta"><span id="metaLeft"></span><span id="metaRight"></span></div>
+  <div class="list" id="list"></div>
+  <div class="state" id="state" hidden></div>
+
+  <footer>
+    终端也可用：<code>skillhub search "关键词"</code>　·　安装：复制卡片里的命令，或在 WorkBuddy 里说「用 skillhub 搜 xxx」<br>
+    数据来自 api.skillhub.cn，经本机 127.0.0.1 代理转发（浏览器无法直接跨域调用）
+  </footer>
+</div>
+
+<script>
+(function () {
+  var qEl = document.getElementById('q');
+  var clearEl = document.getElementById('clear');
+  var goEl = document.getElementById('go');
+  var tabsEl = document.getElementById('tabs');
+  var listEl = document.getElementById('list');
+  var stateEl = document.getElementById('state');
+  var metaLeft = document.getElementById('metaLeft');
+  var metaRight = document.getElementById('metaRight');
+
+  var state = { kind: 'hot', query: '', controller: null, timer: null, seq: 0 };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function fmtNum(n) {
+    n = Number(n) || 0;
+    if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, '') + '亿';
+    if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + '万';
+    return String(n);
+  }
+  function installCmd(it) {
+    var ns = it.namespace && (it.namespace.handle || it.namespace.publicSlug) ? (it.namespace.handle || '') : '';
+    var cmd = 'skillhub install ' + (it.slug || '');
+    if (ns) cmd += ' --namespace ' + ns;
+    cmd += ' --dir ~/.workbuddy/skills/';
+    return cmd;
+  }
+  function normalize(it) {
+    var name = it.displayName || it.display_name || it.name || it.slug || '';
+    var desc = it.summary || it.description_zh || it.description || '';
+    return {
+      slug: it.slug || '',
+      name: name,
+      desc: desc,
+      ns: (it.namespace && (it.namespace.canonicalName || it.namespace.handle)) || '',
+      ver: it.version || '',
+      dl: it.downloads || 0,
+      inst: it.installs || 0,
+      cat: it.category || ''
+    };
+  }
+
+  function setState(text, isErr, retry) {
+    stateEl.hidden = !text;
+    stateEl.className = 'state' + (isErr ? ' err' : '');
+    stateEl.innerHTML = '';
+    if (!text) return;
+    stateEl.appendChild(document.createTextNode(text));
+    if (retry) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = '重试';
+      b.onclick = function () { run(); };
+      stateEl.appendChild(document.createElement('br'));
+      stateEl.appendChild(b);
+    }
+  }
+
+  function render(items, total, label) {
+    listEl.innerHTML = '';
+    if (!items.length) {
+      metaLeft.textContent = ''; metaRight.textContent = '';
+      setState('没有找到匹配的技能，换个关键词试试。', false, false);
+      return;
+    }
+    setState('', false, false);
+    metaLeft.textContent = label + ' · 共 ' + (total || items.length) + ' 个技能';
+    metaRight.textContent = '显示前 ' + items.length + ' 条';
+    var frag = document.createDocumentFragment();
+    items.forEach(function (raw, i) {
+      var it = normalize(raw);
+      var card = document.createElement('article');
+      card.className = 'card';
+      var initial = (it.name || it.slug || '?').trim().charAt(0).toUpperCase();
+      var statLine = ['<b>' + fmtNum(it.dl) + '</b> 下载', '<b>' + fmtNum(it.inst) + '</b> 安装'];
+      card.innerHTML =
+        '<div class="card-top">' +
+          '<div class="rank">' + (i + 1) + '</div>' +
+          '<div class="avatar">' + esc(initial) + '</div>' +
+          '<div class="head">' +
+            '<div class="name-row"><span class="name">' + esc(it.name) + '</span>' +
+              (it.ver ? '<span class="badge">v' + esc(it.ver) + '</span>' : '') +
+              (it.cat ? '<span class="badge">' + esc(it.cat) + '</span>' : '') +
+            '</div>' +
+            '<div class="ns">' + esc(it.ns || it.slug) + '</div>' +
+          '</div>' +
+          '<div class="stats">' + statLine.join('<br>') + '</div>' +
+        '</div>' +
+        (it.desc ? '<div class="summary">' + esc(it.desc) + '</div>' : '') +
+        '<div class="cmd-row"><code class="cmd">' + esc(installCmd(it)) + '</code>' +
+          '<button class="copy" type="button">复制安装命令</button></div>';
+      card.querySelector('.copy').addEventListener('click', function () {
+        copyText(installCmd(it), this);
+      });
+      frag.appendChild(card);
+    });
+    listEl.appendChild(frag);
+  }
+
+  function copyText(text, btn) {
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = '已复制'; btn.classList.add('done');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  function run() {
+    var query = qEl.value.trim();
+    state.query = query;
+    state.seq += 1;
+    var mySeq = state.seq;
+    if (state.controller) { try { state.controller.abort(); } catch (e) {} }
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    state.controller = ctrl;
+
+    var isSearch = query.length > 0;
+    tabsEl.style.display = isSearch ? 'none' : 'flex';
+    var url = isSearch
+      ? '/api/search?q=' + encodeURIComponent(query) + '&limit=24'
+      : '/api/showcase?kind=' + encodeURIComponent(state.kind) + '&limit=24';
+
+    setState('检索中…', false, false);
+    listEl.innerHTML = '';
+    metaLeft.textContent = ''; metaRight.textContent = '';
+
+    fetch(url, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        if (mySeq !== state.seq) return;
+        if (!res.ok || res.body.error) {
+          throw new Error((res.body && res.body.error) || '请求失败');
+        }
+        var body = res.body;
+        var items = body.results || body.skills || [];
+        var total = body.total || items.length;
+        items = items.slice(0, 24);
+        var label = isSearch ? ('“' + query + '” 的检索结果') : ({ hot: '热门技能', trending: '飙升技能', newest: '新上架', featured: '精选技能' }[state.kind] || '技能');
+        render(items, total, label);
+      })
+      .catch(function (err) {
+        if (mySeq !== state.seq || (err && err.name === 'AbortError')) return;
+        metaLeft.textContent = ''; metaRight.textContent = '';
+        setState('检索失败：' + (err && err.message ? err.message : err) + '（请确认已通过 start-skillhub.bat 启动本地服务）', true, true);
+      });
+  }
+
+  function schedule() {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(run, 320);
+  }
+
+  qEl.addEventListener('input', function () {
+    clearEl.style.display = qEl.value ? 'block' : 'none';
+    schedule();
+  });
+  qEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { clearTimeout(state.timer); run(); }
+    if (e.key === 'Escape') { qEl.value = ''; clearEl.style.display = 'none'; run(); }
+  });
+  clearEl.addEventListener('click', function () {
+    qEl.value = ''; clearEl.style.display = 'none'; qEl.focus(); run();
+  });
+  goEl.addEventListener('click', function () { clearTimeout(state.timer); run(); });
+  tabsEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.tab');
+    if (!btn) return;
+    Array.prototype.forEach.call(tabsEl.querySelectorAll('.tab'), function (b) { b.classList.remove('on'); });
+    btn.classList.add('on');
+    state.kind = btn.getAttribute('data-kind');
+    if (!qEl.value.trim()) run();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+  });
+
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "kind": "builtin",
+  "grantedPermissions": [
+    "*"
+  ],
+  "processPolicy": {
+    "server": null,
+    "renderer": null
+  },
+  "status": "active",
+  "extensionId": "skillhub-search",
+  "version": "1.1.0"
+}

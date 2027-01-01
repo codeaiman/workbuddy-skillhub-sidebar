@@ -1,0 +1,8 @@
+<!-- skillhub-search 图标：放大镜 + 加号（检索 / 发现）
+     规范：24×24 viewBox / 单色 stroke=currentColor / 单色形状（mask 时 alpha 通道即形状）
+     宿主用 mask-image + background-color: currentColor 着色，跟随主题 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="10.5" cy="10.5" r="7"/>
+  <path d="m20.5 20.5-4.7-4.7"/>
+  <path d="M10.5 7.4v6.2M7.4 10.5h6.2"/>
+</svg>

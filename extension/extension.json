@@ -1,0 +1,17 @@
+{
+  "id": "skillhub-search",
+  "name": "SkillHub 检索",
+  "version": "1.1.0",
+  "hostCompatibility": {
+    "minVersion": "5.13.0"
+  },
+  "description": "在 WorkBuddy 侧边栏直接检索 skillhub.cn 技能：关键词搜索 / 热门 / 飙升 / 新上架 / 精选，并可一键复制安装命令。数据经本机 127.0.0.1:18760 代理转发。",
+  "ui": {
+    "entry": {
+      "title": "SkillHub",
+      "icon": "./assets/icon.svg",
+      "url": "./ui/assets/remoteEntry.js",
+      "lifecycle": { "kind": "transient" }
+    }
+  }
+}

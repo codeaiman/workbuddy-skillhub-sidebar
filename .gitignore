@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.log
+desktop-check.png
+.DS_Store
